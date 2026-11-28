@@ -1,4 +1,4 @@
-/* Rekenmotor redactiesimulator v1
+/* Rekenmotor data simulator v1
    Bepaalt bereik, kliks, klikpercentage, leestijd en verloop per uur voor één publicatie.
    Zuivere functie: zelfde bericht + keuzes + seed + regels geeft altijd hetzelfde resultaat.
    Alle getallen komen uit de regels (tabel rsim_settings, sleutel 'rekenregels'). */
