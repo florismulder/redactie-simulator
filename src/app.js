@@ -384,8 +384,9 @@ function bibMatch(fn){const base=fn.replace(/\.[^.]+$/,''),code=base.toLowerCase
   const n=nrm(base.replace(/\s*[-\u2013]\s*(kleiner|klein|small|web)\s*$/i,''));let best=null,bl=0;
   Object.keys(BIB).forEach(id=>{const l=nrm(BIB[id].l);if(l.length>=6&&(n===l||n.includes(l)||l.includes(n))&&n.length>=6&&l.length>bl){best=id;bl=l.length}});
   Object.keys(BIB).forEach(id=>{if(nrm(id)===n)best=id});return best}
-async function zetFoto(id,file){toast('Foto wordt geupload...');const d=await fotoKlein(file);await persistFoto(id,d);FOTO[id]=d;toast('Foto gezet voor '+(BIB[id]?BIB[id].l:id))}
-async function wisFoto(id){await persistFoto(id,'');delete FOTO[id]}
+function applyFotos(){A.forEach(a=>{const base=a.d.beelden0||(a.d.beelden0=a.d.beelden.filter(b=>!/@foto$/.test(b.id)));const ex=[];base.forEach(b=>{ex.push(b);if(b.bron&&FOTO[b.bron])ex.push(Object.assign({},b,{id:b.id+'@foto',bron:b.bron+'@foto',beschrijving:b.beschrijving+' (foto)'}))});a.d.beelden=ex;a.b=ex.map(b=>[b.type,b.beschrijving,b.bron||'',!!b.mensen])})}
+async function zetFoto(id,file){toast('Foto wordt geupload...');const d=await fotoKlein(file);await persistFoto(id,d);FOTO[id]=d;applyFotos();toast('Foto gezet voor '+(BIB[id]?BIB[id].l:id))}
+async function wisFoto(id){await persistFoto(id,'');delete FOTO[id];applyFotos()}
 function fqHTML(){const q=st.fq||[];if(!q.length)return '';
   const opts=cur=>'<option value="">Kies het beeld...</option>'+Object.keys(BIB).map(id=>`<option value="${id}" ${cur===id?'selected':''}>${esc(BIB[id].l)}${FOTO[id]?' (heeft al een foto)':''}</option>`).join('');
   const klaar=q.filter(x=>x.id).length;
@@ -394,10 +395,10 @@ function fqHTML(){const q=st.fq||[];if(!q.length)return '';
   <div class="fbulk"><button type="button" class="btn" data-fqsave="1" ${klaar?'':'disabled'}>${klaar} foto${klaar===1?'':"'s"} opslaan</button><button type="button" class="fdel" data-fqdel="all">Alles weghalen</button></div></div>`}
 function dFoto(){
   const ids=Object.keys(BIB),n=ids.filter(i=>FOTO[i]).length;
-  const cel=id=>`<div class="fc ${FOTO[id]?'ok':''}"><span class="bimg" style="background-image:url('${bibSrc(id)}')"></span><b>${esc(BIB[id].l)}</b><code>${id}.jpg</code><span class="fa"><label class="fup">${FOTO[id]?'Vervang':'Kies foto'}<input type="file" accept="image/*" data-foto="${id}" hidden></label>${FOTO[id]?`<button type="button" class="fdel" data-fotodel="${id}">Tekening</button>`:''}</span></div>`;
+  const cel=id=>`<div class="fc ${FOTO[id]?'ok':''}"><span class="bimg" style="background-image:url('${bibSrc(id)}')"></span>${FOTO[id]?`<span class="bimg fph" style="background-image:url('${bibSrc(id+'@foto')}')"></span>`:''}<b>${esc(BIB[id].l)}</b><code>${id}.jpg</code><span class="fa"><label class="fup">${FOTO[id]?'Vervang':'Kies foto'}<input type="file" accept="image/*" data-foto="${id}" hidden></label>${FOTO[id]?`<button type="button" class="fdel" data-fotodel="${id}">Tekening</button>`:''}</span></div>`;
   const groep=(t,f)=>`<h4 class="fh">${t}</h4><div class="fg">${ids.filter(f).map(cel).join('')}</div>`;
   return `<div class="dcol wide"><h3>Foto's voor de bibliotheek (${n} van ${ids.length} met een eigen foto)</h3>
-  <p class="fn">Kies per beeld een foto, of kies in een keer veel foto's en koppel ze daarna aan een beeld. Een bestandsnaam hoef je niet aan te passen. Foto's worden verkleind en zijn voor alle klassen zichtbaar. Beelden zonder foto blijven een tekening.</p>
+  <p class="fn">Kies per beeld een foto, of kies in een keer veel foto's en koppel ze daarna aan een beeld. Een bestandsnaam hoef je niet aan te passen. Foto's worden verkleind en zijn voor alle klassen zichtbaar. De foto komt erbij als extra keuze. De tekening blijft altijd staan.</p>
   ${fqHTML()}
   <div class="fbulk"><label class="btn">Meerdere foto's kiezen<input type="file" accept="image/*" multiple data-fotos="1" hidden></label><span id="fmsg" class="fmsg"></span></div>
   <div class="scr2 fscr">${groep('Nieuws (Vechtwaard)',i=>!CATS_C.includes(BIB[i].c))}${groep('Campagne (Fietshuis De Trapper)',i=>CATS_C.includes(BIB[i].c))}</div></div>`}

@@ -19,7 +19,7 @@ const pubSig=()=>st.pubs.map(p=>p.pid+':'+p.wijzigingen.length).join(',');
 
 /* ---- foto's ---- */
 async function persistFoto(id,data){await api('rsim_docent_set_beeld',{p_code:st.klascode,p_dcode:st.dcode,p_bron:id,p_data:data})}
-async function loadFotos(){try{const j=await api('rsim_beelden_get',{});Object.keys(FOTO).forEach(k=>delete FOTO[k]);Object.assign(FOTO,j||{});renderAll();if(st.rol==='docent'&&!dc.hidden)renderDocent()}catch(e){}}
+async function loadFotos(){try{const j=await api('rsim_beelden_get',{});Object.keys(FOTO).forEach(k=>delete FOTO[k]);Object.assign(FOTO,j||{});applyFotos();renderAll();if(st.rol==='docent'&&!dc.hidden)renderDocent()}catch(e){}}
 /* ---- student ---- */
 async function loadStudent(stil){
   const s=await api('rsim_state',{p_token:st.token});

@@ -17,7 +17,7 @@ const API_URL='/*SUPA_URL*/',API_KEY='/*SUPA_KEY*/';
 let RULES={};
 const A=[],byId={};
 const mkA=x=>({id:x.id,c:x.categorie.replace('_',' '),t:x.titel_origineel,i:x.intro_origineel,b:x.beelden.map(b=>[b.type,b.beschrijving,b.bron||'',!!b.mensen]),d:x,door:x.door||'startset'});
-function setA(list){A.length=0;Object.keys(byId).forEach(k=>delete byId[k]);list.forEach(x=>{const a=mkA(x);A.push(a);byId[a.id]=a})}
+function setA(list){A.length=0;Object.keys(byId).forEach(k=>delete byId[k]);list.forEach(x=>{const a=mkA(x);A.push(a);byId[a.id]=a});applyFotos()}
 """
 app = app[:i0] + head + app[i1:]
 
