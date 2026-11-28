@@ -378,8 +378,8 @@ dc.addEventListener('change',function(e){if(e.target.id==='f-scn'){saveForm();Ob
 /* ---- fotobeheer: eigen foto's in plaats van tekeningen ---- */
 async function persistFoto(id,data){}
 async function loadFotos(){}
-function fotoKlein(file){return new Promise((ok,nok)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const W=640,H=400,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.72))};im.onerror=()=>{URL.revokeObjectURL(u);nok(new Error('Dit bestand is geen foto'))};im.src=u})}
-async function zetFoto(id,file){const d=await fotoKlein(file);await persistFoto(id,d);FOTO[id]=d}
+function fotoKlein(file){return new Promise((ok,nok)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const W=640,H=400,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.72))};im.onerror=()=>{URL.revokeObjectURL(u);nok(new Error(/hei[cf]/i.test(file.name+file.type)?'Deze foto is een HEIC-bestand. Zet hem om naar jpg of png en probeer opnieuw':'Dit bestand is geen foto die de browser kan openen. Gebruik jpg of png'))};im.src=u})}
+async function zetFoto(id,file){toast('Foto wordt geupload...');const d=await fotoKlein(file);await persistFoto(id,d);FOTO[id]=d;toast('Foto gezet voor '+(BIB[id]?BIB[id].l:id))}
 async function wisFoto(id){await persistFoto(id,'');delete FOTO[id]}
 function dFoto(){
   const ids=Object.keys(BIB),n=ids.filter(i=>FOTO[i]).length;
@@ -393,9 +393,9 @@ dc.addEventListener('change',async function(e){const t=e.target;if(!t.matches||!
   try{if(t.dataset.foto){await zetFoto(t.dataset.foto,t.files[0])}
   else{let ok=0,mis=[];for(const f of t.files){const id=f.name.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_]/g,'');if(BIB[id]){if(msg())msg().textContent='Bezig met '+f.name+'...';await zetFoto(id,f);ok++}else mis.push(f.name)}
     st.fmsg=ok+' foto'+(ok===1?'':"'s")+' gezet'+(mis.length?'. Geen beeld gevonden voor: '+mis.join(', '):'')}}
-  catch(err){st.fmsg=err.message}
-  renderDocent();renderAll();if(msg()&&st.fmsg){msg().textContent=st.fmsg;st.fmsg=''}});
-dc.addEventListener('click',async function(e){const t=e.target.closest('[data-fotodel]');if(!t)return;try{await wisFoto(t.dataset.fotodel)}catch(err){}renderDocent();renderAll()});
+  catch(err){st.fmsg=err.message;toast(err.message)}
+  t.value='';const wtop=dc.scrollTop;renderDocent();try{renderAll()}catch(e){}dc.scrollTop=wtop;if(msg()&&st.fmsg){msg().textContent=st.fmsg;st.fmsg=''}});
+dc.addEventListener('click',async function(e){const t=e.target.closest('[data-fotodel]');if(!t)return;try{await wisFoto(t.dataset.fotodel);toast('Foto verwijderd')}catch(err){toast(err.message)}renderDocent();try{renderAll()}catch(e){}});
 function renderDocent(){
   if(!st.docOk){dc.innerHTML=`<div class="gate"><div class="gbox"><h2>Docentenmodus</h2><p>Vul de docentcode in om de klas te besturen.</p><input id="dg-code" type="password" placeholder="Docentcode" autofocus><button class="btn" data-dgate="1">Open</button><p class="note">In dit prototype is de code <code>docent</code>. In de echte versie hoort elke klas een eigen code te hebben.</p></div><button class="x" data-dclose="1">Sluiten</button></div>`;return}
   const tabs=[['tijd','Tijd en klas'],['res','Resultaten'],['rap','Rapporten'],['opd','Opdrachten'],['ber','Berichten'],['foto','Foto\'s']];
