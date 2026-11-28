@@ -386,20 +386,32 @@ function bibMatch(fn){const base=fn.replace(/\.[^.]+$/,''),code=base.toLowerCase
   Object.keys(BIB).forEach(id=>{if(nrm(id)===n)best=id});return best}
 async function zetFoto(id,file){toast('Foto wordt geupload...');const d=await fotoKlein(file);await persistFoto(id,d);FOTO[id]=d;toast('Foto gezet voor '+(BIB[id]?BIB[id].l:id))}
 async function wisFoto(id){await persistFoto(id,'');delete FOTO[id]}
+function fqHTML(){const q=st.fq||[];if(!q.length)return '';
+  const opts=cur=>'<option value="">Kies het beeld...</option>'+Object.keys(BIB).map(id=>`<option value="${id}" ${cur===id?'selected':''}>${esc(BIB[id].l)}${FOTO[id]?' (heeft al een foto)':''}</option>`).join('');
+  const klaar=q.filter(x=>x.id).length;
+  return `<div class="fq"><h4 class="fh">Koppel je foto's aan een beeld</h4><p class="fn">Bij een herkenbare bestandsnaam staat het beeld al ingevuld. Kies bij de andere foto's zelf het beeld.</p>
+  <div class="fqg">${q.map((x,i)=>`<div class="fqi ${x.id?'ok':''}"><img src="${x.url}" alt=""><span class="fqn">${esc(x.f.name)}</span><select data-fqsel="${i}">${opts(x.id)}</select><button type="button" class="fdel" data-fqdel="${i}">Weghalen</button></div>`).join('')}</div>
+  <div class="fbulk"><button type="button" class="btn" data-fqsave="1" ${klaar?'':'disabled'}>${klaar} foto${klaar===1?'':"'s"} opslaan</button><button type="button" class="fdel" data-fqdel="all">Alles weghalen</button></div></div>`}
 function dFoto(){
   const ids=Object.keys(BIB),n=ids.filter(i=>FOTO[i]).length;
   const cel=id=>`<div class="fc ${FOTO[id]?'ok':''}"><span class="bimg" style="background-image:url('${bibSrc(id)}')"></span><b>${esc(BIB[id].l)}</b><code>${id}.jpg</code><span class="fa"><label class="fup">${FOTO[id]?'Vervang':'Kies foto'}<input type="file" accept="image/*" data-foto="${id}" hidden></label>${FOTO[id]?`<button type="button" class="fdel" data-fotodel="${id}">Tekening</button>`:''}</span></div>`;
   const groep=(t,f)=>`<h4 class="fh">${t}</h4><div class="fg">${ids.filter(f).map(cel).join('')}</div>`;
   return `<div class="dcol wide"><h3>Foto's voor de bibliotheek (${n} van ${ids.length} met een eigen foto)</h3>
-  <p class="fn">Kies per beeld een foto, of kies in een keer veel foto's. Geef dan elk bestand de naam van het beeld of de code, bijvoorbeeld <code>Drukke brug in de spits.jpg</code> of <code>brug_file.jpg</code>. Foto's worden verkleind en zijn voor alle klassen zichtbaar. Beelden zonder foto blijven een tekening.</p>
+  <p class="fn">Kies per beeld een foto, of kies in een keer veel foto's en koppel ze daarna aan een beeld. Een bestandsnaam hoef je niet aan te passen. Foto's worden verkleind en zijn voor alle klassen zichtbaar. Beelden zonder foto blijven een tekening.</p>
+  ${fqHTML()}
   <div class="fbulk"><label class="btn">Meerdere foto's kiezen<input type="file" accept="image/*" multiple data-fotos="1" hidden></label><span id="fmsg" class="fmsg"></span></div>
   <div class="scr2 fscr">${groep('Nieuws (Vechtwaard)',i=>!CATS_C.includes(BIB[i].c))}${groep('Campagne (Fietshuis De Trapper)',i=>CATS_C.includes(BIB[i].c))}</div></div>`}
 dc.addEventListener('change',async function(e){const t=e.target;if(!t.matches||!t.matches('[data-foto],[data-fotos]'))return;const msg=()=>document.getElementById('fmsg');
   try{if(t.dataset.foto){await zetFoto(t.dataset.foto,t.files[0])}
-  else{let ok=0,mis=[];for(const f of t.files){const id=bibMatch(f.name);if(id){if(msg())msg().textContent='Bezig met '+f.name+'...';await zetFoto(id,f);ok++}else mis.push(f.name)}
-    st.fmsg=ok+' foto'+(ok===1?'':"'s")+' gezet'+(mis.length?'. Geen beeld gevonden voor: '+mis.join(', '):'')}}
+  else{st.fq=(st.fq||[]).concat([...t.files].map(f=>({f,url:URL.createObjectURL(f),id:bibMatch(f.name)||''})))}}
   catch(err){st.fmsg=err.message;toast(err.message)}
   t.value='';const wtop=dc.scrollTop;renderDocent();try{renderAll()}catch(e){}dc.scrollTop=wtop;if(msg()&&st.fmsg){msg().textContent=st.fmsg;st.fmsg=''}});
+dc.addEventListener('change',function(e){const t=e.target;if(!t.matches||!t.matches('[data-fqsel]'))return;const x=(st.fq||[])[+t.dataset.fqsel];if(x){x.id=t.value;const b=dc.querySelector('[data-fqsave]');if(b){const k=st.fq.filter(y=>y.id).length;b.disabled=!k;b.textContent=k+' foto'+(k===1?'':"'s")+' opslaan'}}});
+dc.addEventListener('click',async function(e){const d=e.target.closest('[data-fqdel]'),sv=e.target.closest('[data-fqsave]');if(!d&&!sv)return;
+  if(d){const i=d.dataset.fqdel;if(i==='all'){(st.fq||[]).forEach(x=>URL.revokeObjectURL(x.url));st.fq=[]}else{const x=st.fq.splice(+i,1)[0];if(x)URL.revokeObjectURL(x.url)}}
+  else{sv.disabled=true;let ok=0,fout='';const rest=[];for(const x of st.fq){if(!x.id){rest.push(x);continue}try{toast('Foto '+(ok+1)+' wordt geupload...');await zetFoto(x.id,x.f);ok++;URL.revokeObjectURL(x.url)}catch(err){fout=err.message;rest.push(x)}}
+    st.fq=rest;st.fmsg=fout?ok+' foto'+(ok===1?'':"'s")+' gezet. Gelukt niet: '+fout:ok+' foto'+(ok===1?'':"'s")+' gezet';toast(st.fmsg)}
+  const wtop=dc.scrollTop;renderDocent();try{renderAll()}catch(e){}dc.scrollTop=wtop;const m=document.getElementById('fmsg');if(m&&st.fmsg){m.textContent=st.fmsg;st.fmsg=''}});
 dc.addEventListener('click',async function(e){const t=e.target.closest('[data-fotodel]');if(!t)return;try{await wisFoto(t.dataset.fotodel);toast('Foto verwijderd')}catch(err){toast(err.message)}renderDocent();try{renderAll()}catch(e){}});
 function renderDocent(){
   if(!st.docOk){dc.innerHTML=`<div class="gate"><div class="gbox"><h2>Docentenmodus</h2><p>Vul de docentcode in om de klas te besturen.</p><input id="dg-code" type="password" placeholder="Docentcode" autofocus><button class="btn" data-dgate="1">Open</button><p class="note">In dit prototype is de code <code>docent</code>. In de echte versie hoort elke klas een eigen code te hebben.</p></div><button class="x" data-dclose="1">Sluiten</button></div>`;return}
